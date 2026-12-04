@@ -1,0 +1,10 @@
+/*
+ * An agent (components/ui/agent-arrow.tsx), as on the website: a pointer arrow in its owner's
+ * colour with a dark outline. Unlayered (this file can load before styles.css, so it must not
+ * declare cascade layers) and limited to properties no utility sets.
+ */
+.agent-arrow.is-agent { --remote-color: var(--status-agent-fg); }
+.agent-arrow path {
+  fill: var(--remote-color, var(--status-agent-fg));
+  stroke: #0c0c0c;
+}

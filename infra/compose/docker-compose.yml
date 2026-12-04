@@ -1,0 +1,139 @@
+# CONFLUX local backend stack (Phase 3, docs/techstack.md, docs/plans/phase3-backend-plan.md).
+#
+#   docker compose -f infra/compose/docker-compose.yml up -d --wait
+#
+# Default services: postgres, redis, nats, keycloak (everything CONFLUX uses today).
+# Temporal and the S3 object store are not used until Phase 4 and sit behind the
+# "full" profile, so they do not compete for a small Docker VM:
+#   docker compose -f infra/compose/docker-compose.yml --profile full up -d --wait
+#
+# Development only: every credential below is a fixed local-dev value, bound to
+# 127.0.0.1, and must never be reused anywhere else. Production configuration
+# comes from the deployment environment (docs/deployment.md), not this file.
+name: conflux
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    # Local development tuning: asynchronous commit removes fsync waits on every COMMIT
+    # (a crash can lose the last few hundred ms of dev data, never corrupt it). Never use
+    # this setting in production.
+    command: ["postgres", "-c", "synchronous_commit=off"]
+    environment:
+      POSTGRES_USER: conflux_owner
+      POSTGRES_PASSWORD: conflux_owner_dev
+      POSTGRES_DB: conflux
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/00-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conflux_owner -d conflux"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--appendonly", "no", "--save", ""]
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2.10.24-alpine
+    command: ["-js", "-m", "8222", "-sd", "/data"]
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # S3-compatible object storage (artifacts, large Yjs snapshots — used from Phase 4).
+  # MinIO's public images were withdrawn from Docker Hub/quay.io, so local dev uses
+  # SeaweedFS's S3 gateway; the application only depends on the S3 API.
+  objectstore:
+    profiles: ["full"]
+    image: chrislusf/seaweedfs:3.85
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-ip.bind=0.0.0.0", "-volume.max=8"]
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - objectstore-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8333/status >/dev/null || wget -qS -O- http://127.0.0.1:8333/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2.0
+    command: ["start-dev", "--import-realm", "--health-enabled=true", "--http-port=8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: conflux-keycloak-dev
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak_dev
+      KC_HOSTNAME: http://127.0.0.1:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./keycloak/conflux-realm.json:/opt/keycloak/data/import/conflux-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Health endpoints are served on the management port (9000) inside the container.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 300s
+
+  temporal:
+    profiles: ["full"]
+    image: temporalio/auto-setup:1.27.2
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal_dev
+      POSTGRES_SEEDS: postgres
+      SKIP_DB_CREATE: "true"
+    ports:
+      - "127.0.0.1:7233:7233"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "tctl --address $(hostname -i):7233 cluster health | grep -q SERVING"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  temporal-ui:
+    profiles: ["full"]
+    image: temporalio/ui:2.37.1
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+    ports:
+      - "127.0.0.1:8233:8080"
+    depends_on:
+      - temporal
+
+volumes:
+  postgres-data:
+  nats-data:
+  objectstore-data:

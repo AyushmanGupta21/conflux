@@ -1,0 +1,2 @@
+# pnpm patches must keep LF so they apply to LF package files on any checkout.
+patches/*.patch text eol=lf

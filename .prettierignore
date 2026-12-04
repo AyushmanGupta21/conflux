@@ -1,0 +1,8 @@
+node_modules
+dist
+out
+build
+coverage
+*.min.js
+*.sqlite*
+pnpm-lock.yaml

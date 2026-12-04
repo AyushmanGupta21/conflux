@@ -1,0 +1,39 @@
+# CONFLUX API edge (docs/ops/production-deployment.md, "TLS").
+# Caddy obtains and renews the certificate for CONFLUX_API_DOMAIN automatically (ports 80 and
+# 443 must reach this VM and DNS must point at it). WebSocket upgrades on /realtime are proxied
+# by reverse_proxy without extra configuration.
+{
+	email {$ACME_EMAIL}
+}
+
+{$CONFLUX_API_DOMAIN} {
+	encode zstd gzip
+
+	# Readiness lists dependency names and /metrics exposes operational data (it also needs
+	# METRICS_TOKEN); keep both internal: scripts/ops/healthcheck.sh and Prometheus call the API
+	# on 127.0.0.1:4000 directly. /healthz stays public for external uptime checks.
+	@internal path /readyz /readyz/* /metrics /metrics/*
+	respond @internal 404
+
+	# The API accepts at most 1 MiB bodies (apps/api/src/app.ts:56); reject larger ones early.
+	request_body {
+		max_size 2MB
+	}
+
+	reverse_proxy api:4000 {
+		# Desktop realtime sockets are long-lived; let Caddy drain them on reload.
+		stream_close_delay 5m
+		health_uri /healthz
+		health_interval 10s
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

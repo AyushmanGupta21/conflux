@@ -1,0 +1,36 @@
+/*
+ * The Team panel (team/TeamPanel.tsx), as on the website's IDE demo. Unlayered on purpose and
+ * limited to properties no utility sets (this file can load before styles.css, so it must not
+ * declare cascade layers).
+ */
+
+/* "waits on #1" / "picked up next": amber, as the website's notes. */
+.plan-note { color: #efb15d; }
+[data-theme="light"] .plan-note { color: #8a5a00; }
+.plan-note.is-fresh { animation: plan-note-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes plan-note-in {
+  from { opacity: 0; transform: translateX(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A finished task: muted, struck through in the website's dim line colour. */
+.plan-card-title.is-done {
+  text-decoration-line: line-through;
+  text-decoration-color: #5d5a56;
+}
+[data-theme="light"] .plan-card-title.is-done { text-decoration-color: #a3a09b; }
+
+/*
+ * The website's panel metrics: its text sits on a 1.5 line height and its chips are 20px tall
+ * (16px line + 2px padding). Scoped to this panel so other status chips keep their 18px.
+ */
+.aux-team { line-height: 1.5; }
+.aux-team .status-chip { height: 20px; }
+
+/* The live dot next to "n online". */
+.team-online-dot { background: var(--status-success-fg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-note.is-fresh { animation: none; }
+}
+[data-motion="reduced"] .plan-note.is-fresh { animation: none; }

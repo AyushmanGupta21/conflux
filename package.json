@@ -1,0 +1,37 @@
+{
+  "name": "conflux",
+  "private": true,
+  "version": "0.0.1",
+  "description": "CONFLUX — the multiplayer engineering workspace",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "dev:desktop": "pnpm --filter @conflux/desktop dev",
+    "dev:api": "pnpm --filter @conflux/api dev",
+    "infra:up": "docker compose -f infra/compose/docker-compose.yml up -d --wait",
+    "infra:up:full": "docker compose -f infra/compose/docker-compose.yml --profile full up -d --wait",
+    "infra:down": "docker compose -f infra/compose/docker-compose.yml --profile full down",
+    "db:migrate": "pnpm --filter @conflux/db migrate",
+    "build:desktop": "pnpm --filter @conflux/desktop build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration --concurrency=1",
+    "test:e2e": "pnpm --filter @conflux/desktop test:e2e",
+    "build": "turbo run build",
+    "audit:deps": "node scripts/audit-dependencies.mjs",
+    "scan:licenses": "node scripts/scan-licenses.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "generate:sbom": "node scripts/generate-sbom.mjs",
+    "review:native": "node scripts/review-native-deps.mjs",
+    "generate:checksums": "node scripts/generate-checksums.mjs",
+    "sign:artifacts": "node scripts/sign-artifacts.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.3"
+  }
+}

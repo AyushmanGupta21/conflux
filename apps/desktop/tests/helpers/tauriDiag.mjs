@@ -1,0 +1,11 @@
+import { chromium } from "@playwright/test";
+const browser = await chromium.connectOverCDP("http://127.0.0.1:9222");
+const page = browser.contexts().flatMap((c) => c.pages()).find((p) => !p.url().startsWith("devtools://"));
+const logs = [];
+page.on("console", (m) => logs.push(`[${m.type()}] ${m.text()}`));
+page.on("pageerror", (e) => logs.push(`[pageerror] ${e.message}\n${(e.stack||"").split("\n").slice(0,6).join("\n")}`));
+await page.reload();
+await page.waitForTimeout(4000);
+console.log(logs.slice(0, 40).join("\n"));
+console.log("root:", (await page.evaluate(() => document.getElementById("root")?.innerHTML.length)));
+process.exit(0);

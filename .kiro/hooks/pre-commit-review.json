@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "pre-commit-advisory-review",
+      "description": "Advisory pre-commit checklist that runs when the agent finishes its turn (Stop trigger). Disabled by default because Stop fires after every agent turn; enable it just before you intend to commit, then disable it again. This is NOT a native git pre-commit hook: it does not block commits and never runs git commit or git push.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Produce an advisory pre-commit checklist for the CONFLUX work done in this session. Do NOT run git commit, git push, git reset or any other command that changes the repository, and do not edit files. Report: 1) Changes: summarise the files changed in this session as far as you know them (say 'unknown' if you cannot tell). 2) Tests: list the verification commands that were actually run in this session with their quoted results, and the relevant ones that were NOT run (e.g. pnpm typecheck, pnpm --filter <pkg> test, cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml, node apps/desktop/scripts/check-channel-parity.mjs --strict, pnpm scan:secrets). Never state a test passed without a quoted result. 3) Security: flag any change touching auth, permissions, withTenant/RLS, IPC, shell/process, filesystem paths, secrets or migrations, and recommend a security-auditor review. 4) Docs: list docs that may need updating (docs/api.md, docs/guides/03-ipc-guide.md, docs/database.md, others per .kiro/steering/). 5) Suggest one Conventional Commits message (type(scope): summary) consistent with .kiro/steering/git-workflow.md. The user decides whether and when to commit."
+      },
+      "enabled": false
+    }
+  ]
+}

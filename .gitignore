@@ -1,0 +1,22 @@
+node_modules/
+dist/
+out/
+build/*.exe
+.turbo/
+.vite/
+*.log
+.env
+.env.*
+!.env.example
+coverage/
+release/
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+
+# Claude Code session artifacts that land in the project root
+*.jsonl
+/3f1477b5-ae9a-4de1-9dd3-fb2d030c61f5/
+D--Conflux/
+.shots/

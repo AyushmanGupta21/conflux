@@ -1,0 +1,250 @@
+# Desktop release pipeline (TASK-DESKTOP-022..025, docs/deployment.md #47-#101).
+#
+# checkout → install → test → build → package → sign → verify signature → validate
+#          → checksums + SBOM → attest → draft GitHub Release → human publishes
+#
+# Trigger: push a tag `vX.Y.Z` (stable), `vX.Y.Z-beta.N` (beta) or `vX.Y.Z-nightly.YYYYMMDD`
+# (nightly). The tag must match apps/desktop/package.json.
+#
+# Required setup (repository admin, one time):
+#   - Environment `production-release` with required reviewers and self-review prevention (#52, #89-#90).
+#   - Environment secrets WINDOWS_SIGNING_PFX_BASE64 and WINDOWS_SIGNING_PFX_PASSWORD (#50-#57).
+#     Stable and beta releases fail without them; nightly may be unsigned (#82).
+#   - Updater signing (tauri-plugin-updater, minisign): secret TAURI_SIGNING_PRIVATE_KEY (and
+#     TAURI_SIGNING_PRIVATE_KEY_PASSWORD) plus repository variable TAURI_UPDATER_PUBKEY, created
+#     once with `pnpm --filter @conflux/desktop tauri signer generate`. Stable and beta fail
+#     without them; a build without them cannot self-update (the app fails closed).
+#
+# Kill switch (#92-#94): to stop promotion of a bad release, edit it back to draft (or to
+# pre-release, which hides it from the stable channel). Installed apps never see draft releases.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+# Only one release at a time; never cancel a release half-way (#91).
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build, sign and draft release
+    runs-on: windows-latest
+    environment: production-release
+    timeout-minutes: 90
+    permissions:
+      contents: write # create the draft release (#60)
+      attestations: write # build provenance (#66)
+      id-token: write # attestation signing (#54)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: false
+
+      - name: Resolve version and channel
+        id: meta
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          PKG_VERSION="$(node -p "require('./apps/desktop/package.json').version")"
+          if [ "$VERSION" != "$PKG_VERSION" ]; then
+            echo "::error::Tag $TAG does not match apps/desktop/package.json version $PKG_VERSION"
+            exit 1
+          fi
+          case "$VERSION" in
+            *-beta.*) CHANNEL=beta ;;
+            *-nightly.*) CHANNEL=nightly ;;
+            *-*) echo "::error::Unsupported prerelease tag $TAG (use -beta.N or -nightly.N)"; exit 1 ;;
+            *) CHANNEL=stable ;;
+          esac
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "channel=$CHANNEL" >> "$GITHUB_OUTPUT"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Unit tests
+        run: pnpm --filter @conflux/desktop test
+
+      - name: Secret scan
+        run: node scripts/scan-secrets.mjs
+
+      - name: Build renderer
+        # `pnpm --filter @conflux/desktop build` is now `tauri build` (compiles and bundles), so
+        # it belongs in the packaging step below rather than here.
+        run: pnpm --filter @conflux/desktop build:renderer
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust core tests
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+      # Authenticode: the PFX is imported into the runner's certificate store and Tauri signs the
+      # app binary and the installer by thumbprint, so the password never reaches a command line.
+      - name: Import signing certificate
+        id: cert
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+          CHANNEL: ${{ steps.meta.outputs.channel }}
+        run: |
+          if (-not $env:PFX_BASE64) {
+            if ($env:CHANNEL -ne "nightly") { throw "WINDOWS_SIGNING_PFX_BASE64 is not configured; $env:CHANNEL releases must be signed." }
+            "signed=false" >> $env:GITHUB_OUTPUT
+            Write-Output "::warning::Nightly build is unsigned."
+            exit 0
+          }
+          $pfx = Join-Path $env:RUNNER_TEMP "conflux-signing.pfx"
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:PFX_BASE64))
+          try {
+            $password = ConvertTo-SecureString $env:PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          } finally {
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+          "signed=true" >> $env:GITHUB_OUTPUT
+          "thumbprint=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
+
+      # Updater: stable and beta builds must ship signed update artifacts (fails closed). The
+      # public key is a repository variable; the minisign private key is a secret that only the
+      # Tauri CLI reads.
+      - name: Release config
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          CHANNEL: ${{ steps.meta.outputs.channel }}
+          THUMBPRINT: ${{ steps.cert.outputs.thumbprint }}
+          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          API_URL: ${{ vars.CONFLUX_API_URL }}
+        run: |
+          # The server the app uses until the person enters another (compiled in as
+          # CONFLUX_DEFAULT_API_URL). Stable and beta must name the production API over https.
+          if [ -n "$API_URL" ]; then
+            if ! [[ "$API_URL" =~ ^https://[^/@[:space:]]+(/[^[:space:]]*[^/[:space:]])?$ ]]; then
+              echo "::error::CONFLUX_API_URL must be an https URL without credentials or a trailing slash."
+              exit 1
+            fi
+          elif [ "$CHANNEL" != "nightly" ]; then
+            echo "::error::CONFLUX_API_URL is not configured; $CHANNEL releases must point at the production API."
+            exit 1
+          fi
+          ARGS=(--version "$VERSION" --out "$RUNNER_TEMP/release.tauri.json")
+          [ -n "$THUMBPRINT" ] && ARGS+=(--thumbprint "$THUMBPRINT")
+          if [ -n "$UPDATER_PUBKEY" ]; then
+            ARGS+=(--updater-pubkey "$UPDATER_PUBKEY" --updater-endpoint "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/latest.json")
+          elif [ "$CHANNEL" != "nightly" ]; then
+            echo "::error::TAURI_UPDATER_PUBKEY is not configured; $CHANNEL releases must support signed updates."
+            exit 1
+          fi
+          node apps/desktop/scripts/release-config.mjs "${ARGS[@]}"
+
+      - name: Package (tauri build, NSIS installer)
+        shell: bash
+        working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Compiled into the app (apps/desktop/src-tauri/src/domains/auth/service.rs); checked above.
+          CONFLUX_DEFAULT_API_URL: ${{ vars.CONFLUX_API_URL }}
+        run: pnpm tauri build --config "$RUNNER_TEMP/release.tauri.json"
+
+      - name: Collect release artifacts
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          OUT="apps/desktop/release"
+          mkdir -p "$OUT"
+          SETUP="$(ls apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe | head -n 1)"
+          [ -f "$SETUP" ] || { echo "::error::NSIS installer not found"; exit 1; }
+          cp "$SETUP" "$OUT/CONFLUX-Setup-$VERSION.exe"
+          if [ -f "$SETUP.sig" ]; then cp "$SETUP.sig" "$OUT/CONFLUX-Setup-$VERSION.exe.sig"; fi
+          cp apps/desktop/src-tauri/target/release/conflux_desktop.exe "$OUT/conflux_desktop.exe"
+
+      - name: Verify Authenticode signature
+        if: steps.cert.outputs.signed == 'true'
+        shell: pwsh
+        working-directory: apps/desktop/release
+        run: |
+          foreach ($f in @("CONFLUX-Setup-${{ steps.meta.outputs.version }}.exe", "conflux_desktop.exe")) {
+            $sig = Get-AuthenticodeSignature -FilePath $f
+            if ($sig.Status -ne "Valid") { throw "$f signature status: $($sig.Status)" }
+            Write-Host "$f signed by $($sig.SignerCertificate.Subject)"
+          }
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        env:
+          THUMBPRINT: ${{ steps.cert.outputs.thumbprint }}
+        run: |
+          if ($env:THUMBPRINT) { Remove-Item "Cert:\CurrentUser\My\$env:THUMBPRINT" -DeleteKey -ErrorAction SilentlyContinue }
+
+      # Installs the real installer silently on this throwaway runner, launches the installed app
+      # and checks boot, the bridge, the security boundary and a clean exit; then uninstalls.
+      - name: Smoke test the installed app
+        working-directory: apps/desktop
+        run: node scripts/smoke-release.mjs --installer "release/CONFLUX-Setup-${{ steps.meta.outputs.version }}.exe" --version "${{ steps.meta.outputs.version }}"
+
+      - name: Update manifest, SBOM and checksums
+        shell: bash
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          node scripts/generate-sbom.mjs
+          cd apps/desktop/release
+          rm -f conflux_desktop.exe
+          if [ -f "CONFLUX-Setup-$VERSION.exe.sig" ]; then
+            node ../scripts/updater-manifest.mjs --version "$VERSION" --installer "CONFLUX-Setup-$VERSION.exe" \
+              --url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/CONFLUX-Setup-$VERSION.exe" --out latest.json
+          fi
+          cp ../../../sbom.json SBOM.json
+          sha256sum CONFLUX-Setup-* SBOM.json $( [ -f latest.json ] && echo latest.json ) > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            apps/desktop/release/CONFLUX-Setup-${{ steps.meta.outputs.version }}.exe
+
+      # The app polls releases/latest/download/latest.json, so only stable releases carry it;
+      # beta/nightly are pre-releases and are never offered to stable installs.
+      - name: Create draft GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          CHANNEL: ${{ steps.meta.outputs.channel }}
+        run: |
+          cd apps/desktop/release
+          PRERELEASE=""
+          [ "$CHANNEL" != "stable" ] && PRERELEASE="--prerelease"
+          ASSETS=("CONFLUX-Setup-$VERSION.exe" SHA256SUMS.txt SBOM.json)
+          if [ -f "CONFLUX-Setup-$VERSION.exe.sig" ]; then ASSETS+=("CONFLUX-Setup-$VERSION.exe.sig"); fi
+          if [ -f latest.json ] && [ "$CHANNEL" = "stable" ]; then ASSETS+=(latest.json); fi
+          gh release create "$GITHUB_REF_NAME" --draft $PRERELEASE \
+            --title "CONFLUX $VERSION" \
+            --notes "Draft created by the release workflow. Add Highlights, Fixes, Security, Known issues and Upgrade notes before publishing (docs/deployment.md #86)." \
+            "${ASSETS[@]}"

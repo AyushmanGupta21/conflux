@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-ipc"
+description = "The single CONFLUX bridge command. The backend validates and authorizes every channel."
+commands.allow = ["ipc"]

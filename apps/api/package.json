@@ -1,0 +1,40 @@
+{
+  "name": "@conflux/api",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "main": "src/server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run unit.test",
+    "test:integration": "vitest run int.test"
+  },
+  "dependencies": {
+    "@conflux/config": "workspace:*",
+    "@conflux/db": "workspace:*",
+    "@conflux/permissions": "workspace:^",
+    "@fastify/cors": "^11.4.0",
+    "@fastify/rate-limit": "^10",
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.6.0",
+    "fastify-type-provider-zod": "4.0.2",
+    "ioredis": "^5.11.1",
+    "jose": "^6.2.15",
+    "nats": "^2.29.3",
+    "openid-client": "^6.8.9",
+    "ulid": "^3.0.2",
+    "ws": "^8.18.3",
+    "yjs": "^13.6.33",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@conflux/tsconfig": "workspace:*",
+    "@types/node": "^22.10.5",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  }
+}

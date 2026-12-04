@@ -1,0 +1,9 @@
+/* Team toasts (team/teamToasts.tsx): file chips stagger in, as on the website. */
+.team-toast-chip { animation: team-toast-chip-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes team-toast-chip-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-toast-chip { animation: none; }
+}

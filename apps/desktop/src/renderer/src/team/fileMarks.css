@@ -1,0 +1,59 @@
+/*
+ * File marks (team/AgentFileMarks.tsx), as on the website's IDE demo: the claim lock, the live
+ * dot and the arrived chip. Colours come from `.remote-hue-N` (`--remote-color`, the owner's
+ * colour). Unlayered and limited to properties no utility sets (see teamPanel.css).
+ */
+
+/* Explorer: a small chip, the owner's colour at 13% with a 10 px lock in that colour. */
+.claim-lock {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 4px;
+  padding: 1px 4px;
+  background: color-mix(in srgb, var(--remote-color) 13%, transparent);
+  color: var(--remote-color);
+  animation: claim-lock-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.claim-lock svg { width: 10px; height: 10px; }
+/* Tabs: the lock alone, 12 px, in the owner's colour. */
+.claim-lock.is-tab { padding: 0; background: none; }
+.claim-lock.is-tab svg { width: 12px; height: 12px; }
+@keyframes claim-lock-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+/* An agent is editing the file right now: a 6 px agent-purple dot with a pulse. */
+.live-dot { position: relative; display: inline-flex; width: 6px; height: 6px; flex-shrink: 0; }
+.live-dot-core, .live-dot-ring { position: absolute; inset: 0; border-radius: 999px; background: var(--status-agent-fg); }
+.live-dot-ring { animation: chip-pulse-ring 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+
+/* A file that arrived from a teammate's machine: "↓ P", mono 9.5 px, owner colour on 12%. */
+.arrived-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+  border-radius: 4px;
+  padding: 0 4px;
+  font-family: var(--font-mono, "JetBrains Mono Variable", monospace);
+  font-size: 9.5px;
+  line-height: 16px;
+  color: var(--remote-color);
+  background: color-mix(in srgb, var(--remote-color) 12%, transparent);
+  animation: arrived-chip-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes arrived-chip-in {
+  from { opacity: 0; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .claim-lock, .arrived-chip { animation: none; }
+  .live-dot-ring { display: none; }
+}
+[data-motion="reduced"] .claim-lock,
+[data-motion="reduced"] .arrived-chip { animation: none; }
+[data-motion="reduced"] .live-dot-ring { display: none; }
+/* A sender we cannot name: the agent purple. */
+.arrived-chip.remote-hue-none { --remote-color: var(--status-agent-fg); }

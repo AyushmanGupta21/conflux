@@ -1,0 +1,411 @@
+/*
+ * LEGACY component CSS — only for panels not yet migrated to the design system
+ * (git panel, editor tabs/pane, terminal). Loaded inside the `legacy` cascade
+ * layer, below Tailwind utilities. Do not add global rules here.
+ */
+.error {
+  color: var(--status-danger-fg);
+  font-size: var(--text-sm);
+}
+
+.editor-container,
+.editor-container-loading {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--surface-base);
+}
+
+.editor-container-loading {
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  color: var(--fg-muted);
+}
+
+.editor-tabs {
+  display: flex;
+  overflow-x: auto;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-subtle);
+  height: 35px;
+  min-height: 35px;
+}
+
+.editor-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 35px;
+  cursor: pointer;
+  border-right: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  color: var(--fg-muted);
+  background: var(--surface-raised);
+  font-size: 12px;
+}
+
+.editor-tab-active {
+  background: var(--surface-base);
+  color: var(--fg-default);
+  border-bottom: 1px solid var(--accent-teal);
+}
+
+.editor-tab-pin,
+.editor-tab-close {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.9em;
+}
+
+.editor-tab-close {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.editor-tab-dirty {
+  color: var(--accent-amber);
+}
+
+.editor-tab-conflict {
+  color: var(--status-danger-fg);
+}
+
+.editor-conflict-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #3a2410;
+  color: var(--accent-amber);
+  font-size: 0.9em;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.editor-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.editor-empty {
+  padding: 16px;
+  color: var(--fg-muted);
+}
+
+.monaco-container {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+button {
+  font-family: inherit;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.workspace-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  gap: 0;
+}
+
+.terminal-container {
+  display: flex;
+  flex-direction: column;
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  height: 100%;
+  flex: 1;
+}
+
+.terminal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border-default);
+  min-height: 32px;
+}
+
+.terminal-tabs {
+  display: flex;
+  overflow-x: auto;
+}
+
+.terminal-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-right: 1px solid var(--border-default);
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font-size: 0.85em;
+}
+
+.terminal-tab:hover {
+  background: #14171a;
+  color: var(--fg-default);
+}
+
+.terminal-tab-active {
+  background: var(--surface-floating);
+  color: var(--fg-default);
+  font-weight: 500;
+}
+
+.terminal-tab-exited {
+  color: var(--status-danger-fg);
+  font-size: 0.8em;
+}
+
+.terminal-tab-close {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 2px;
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.terminal-tab-close:hover {
+  color: var(--status-danger-fg);
+}
+
+.terminal-actions {
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terminal-interrupt-button {
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 3px 8px;
+  font-size: 0.8em;
+}
+
+.terminal-interrupt-button:hover:not(:disabled) {
+  background: #3a1d1f;
+  border-color: #6e2b2f;
+  color: var(--status-danger-fg);
+}
+
+.terminal-interrupt-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.terminal-new-button {
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 3px 8px;
+  font-size: 0.8em;
+}
+
+.terminal-new-button:hover {
+  background: var(--surface-floating);
+  color: var(--fg-default);
+}
+
+.terminal-wsl-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.terminal-wsl-select {
+  background: var(--surface-floating);
+  border: 1px solid var(--border-default);
+  color: var(--fg-default);
+  border-radius: 4px;
+  padding: 3px 4px;
+  font-size: 0.8em;
+  min-width: 9rem;
+  max-width: 220px;
+}
+
+.terminal-wsl-button {
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  padding: 3px 8px;
+  font-size: 0.8em;
+}
+
+.terminal-wsl-button:hover {
+  background: var(--surface-floating);
+  color: var(--fg-default);
+}
+
+.terminal-body {
+  flex: 1 1 auto;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+}
+
+.terminal-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--fg-muted);
+  gap: 8px;
+  font-size: 0.9em;
+}
+
+.terminal-empty button {
+  background: var(--surface-floating);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  color: var(--fg-default);
+  cursor: pointer;
+  padding: 6px 12px;
+}
+
+.terminal-empty button:hover {
+  background: var(--border-default);
+}
+
+.terminal-pane {
+  padding: 4px 8px;
+  box-sizing: border-box;
+}
+
+.sidebar-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-default);
+  margin-bottom: 12px;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 6px 12px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--fg-muted);
+  cursor: pointer;
+  font-size: 0.85em;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.sidebar-tab:hover {
+  color: var(--fg-default);
+}
+
+.sidebar-tab-active {
+  color: var(--fg-default);
+  border-bottom-color: var(--accent-blue);
+  background: #14171a;
+}
+
+.agent-running-dot {
+  color: #60a5fa;
+  font-size: 0.8em;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0% { opacity: 0.4; }
+  50% { opacity: 1; }
+  100% { opacity: 0.4; }
+}
+
+
+/* TASK-MOTION-008: Reduced-Motion Mode */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) {
+    --duration-instant: 0ms !important;
+    --duration-micro: 0ms !important;
+    --duration-quick: 0ms !important;
+    --duration-standard: 0ms !important;
+    --duration-emphasis: 0ms !important;
+    --duration-spatial: 0ms !important;
+  }
+
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-motion="reduced"] {
+  --duration-instant: 0ms !important;
+  --duration-micro: 0ms !important;
+  --duration-quick: 0ms !important;
+  --duration-standard: 0ms !important;
+  --duration-emphasis: 0ms !important;
+  --duration-spatial: 0ms !important;
+}
+
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-motion="full"] {
+  --duration-instant: 80ms !important;
+  --duration-micro: 120ms !important;
+  --duration-quick: 160ms !important;
+  --duration-standard: 220ms !important;
+  --duration-emphasis: 320ms !important;
+  --duration-spatial: 420ms !important;
+}
+
+

@@ -1,0 +1,32 @@
+{
+  "name": "@conflux/db",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run unit.test",
+    "test:integration": "vitest run int.test",
+    "migrate": "tsx src/cli/migrate.ts"
+  },
+  "dependencies": {
+    "@conflux/config": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "ulid": "^3.0.2"
+  },
+  "devDependencies": {
+    "@conflux/tsconfig": "workspace:*",
+    "@types/node": "^22.10.5",
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.9"
+  }
+}

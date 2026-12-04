@@ -1,0 +1,282 @@
+/*
+ * CONFLUX Design Tokens (TASK-DESIGN-001, revised 2026-11-20)
+ *
+ * The workbench follows VS Code's "Dark Modern" / "Light Modern" themes: neutral grey
+ * chrome, a single blue accent, small radii and almost no shadows. Status colours in the dark
+ * theme use the website's palette (2026-12-02; light keeps VS Code's) and are never the only
+ * indicator of meaning.
+ *
+ *   blue   = focus, selection, primary action, information
+ *   purple = agent (used sparingly: agent identity only)
+ *   yellow = warning / dependency      red   = error / conflict
+ *   green  = passed / added            grey  = neutral
+ */
+
+:root {
+  /* ---------- Typography ---------- */
+  /* Inter and JetBrains Mono are bundled (main.tsx, @fontsource-variable), so they work offline;
+   * the system fonts after them only cover a failed load. */
+  --font-sans: "Inter Variable", "Segoe UI", system-ui, -apple-system, "Ubuntu", "Droid Sans", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "Cascadia Code", "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-base: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-display: 34px;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.4;
+
+  --tracking-label: 0.06em;
+
+  /* ---------- Radius (small-to-medium personality) ---------- */
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-pill: 999px;
+
+  /* ---------- Spacing scale ---------- */
+  --space-0: 0px;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 12px;
+  --space-6: 16px;
+  --space-7: 20px;
+  --space-8: 24px;
+  --space-9: 32px;
+  --space-10: 48px;
+
+  /* ---------- Shell geometry ---------- */
+  --shell-titlebar-height: 35px;
+  --shell-activitybar-width: 48px;
+  --shell-statusbar-height: 26px;
+  --shell-panel-header-height: 35px;
+  --shell-tab-height: 35px;
+  --shell-sidebar-min: 180px;
+  --shell-sidebar-default: 260px;
+  --shell-auxbar-default: 380px;
+  --shell-bottom-default: 240px;
+
+  /* ---------- Motion (docs/ui-ux.md §24-25, TASK-MOTION-001) ---------- */
+  --duration-instant: 80ms;
+  --duration-micro: 120ms;
+  --duration-quick: 160ms;
+  --duration-standard: 220ms;
+  --duration-emphasis: 320ms;
+  --duration-spatial: 420ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+
+  /* ---------- Z-index ---------- */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 20;
+  --z-floating: 40;
+  --z-overlay: 60;
+  --z-toast: 80;
+
+  /* ---------- Density (Standard default; Compact for editor; Comfortable for overview) ---------- */
+  --density-row: 22px;
+  --density-row-compact: 20px;
+  --density-row-comfortable: 28px;
+  --density-gap: var(--space-4);
+
+  /* ---------- Semantic accent hues (VS Code values) ---------- */
+  --accent-blue: #0078d4;
+  --accent-blue-fg: #3794ff;
+  --accent-purple: #b180d7;
+  --accent-yellow: #cca700;
+  --accent-red: #f85149;
+  --accent-green: #2ea043;
+  --accent-gray: #8b8b8b;
+  /* Legacy names kept so older component CSS keeps resolving. */
+  --accent-teal: var(--accent-blue-fg);
+  --accent-teal-strong: var(--accent-blue);
+  --accent-violet: var(--accent-purple);
+  --accent-amber: var(--accent-yellow);
+  --accent-coral: var(--accent-red);
+}
+
+/* =====================================================================
+ * DARK THEME (default) — VS Code Dark Modern
+ * ===================================================================== */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Near-black, neutral canvas; colour is reserved for people and states (docs/research/design-plan.md). */
+  --surface-base: #0c0c0c;
+  --surface-raised: #141414;
+  --surface-sunken: #0c0c0c;
+  --surface-floating: #171717;
+  --surface-overlay: #1b1b1b;
+  --surface-hover: #1e1e1e;
+  --surface-active: #262626;
+  --surface-selected: #262626;
+  --surface-backdrop: rgba(0, 0, 0, 0.6);
+  --surface-editor: #111111;
+  --surface-terminal: #0c0c0c;
+  --surface-input: #161616;
+
+  /* Text */
+  --fg-default: #e6e4e0;
+  --fg-muted: #a29f9a;
+  --fg-subtle: #8c8984;
+  --fg-disabled: #5e5c59;
+  --fg-inverse: #ffffff;
+  --fg-link: #8ab4ff;
+  --fg-strong: #f4f3f1;
+
+  /* Borders */
+  --border-subtle: #1f1f1f;
+  --border-default: #2a2a2a;
+  --border-strong: #3a3a3a;
+  --border-focus: #d9d6d0;
+
+  /* Semantic foreground/background pairs: the website's palette (sky, agent purple, amber, rose,
+   * green), each >= 4.5:1 on the dark surfaces. */
+  --status-live-fg: #4aa8e8;
+  --status-live-bg: rgba(74, 168, 232, 0.16);
+  --status-info-fg: #4aa8e8;
+  --status-info-bg: rgba(74, 168, 232, 0.13);
+  --status-agent-fg: #b180d7;
+  --status-agent-bg: rgba(177, 128, 215, 0.14);
+  --status-warn-fg: #e8a33d;
+  --status-warn-bg: rgba(232, 163, 61, 0.12);
+  --status-danger-fg: #e06c75;
+  --status-danger-bg: rgba(224, 108, 117, 0.14);
+  --status-success-fg: #49b37c;
+  --status-success-bg: rgba(73, 179, 124, 0.13);
+  --status-neutral-fg: #9d9d9d;
+  --status-neutral-bg: rgba(157, 157, 157, 0.12);
+
+  /* Primary action: inverted (warm white on near-black). */
+  --primary: #f4f3f1;
+  --primary-hover: #ffffff;
+  --primary-active: #dcd9d4;
+  --primary-fg: #0c0c0c;
+
+  /* Shadows: VS Code widgets use one soft shadow; panels use borders, not shadows. */
+  --shadow-subtle: none;
+  --shadow-panel: none;
+  --shadow-popover: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+  --focus-ring: 0 0 0 1px #d9d6d0;
+
+  /* Git decorations and badges (VS Code Dark Modern) */
+  --git-modified: #e2c08d;
+  --git-added: #81b88b;
+  --git-untracked: #73c991;
+  --git-deleted: #c74e39;
+  --git-conflict: #e4676b;
+  --badge-bg: #2e2e2e;
+  --badge-fg: #f8f8f8;
+
+  --scrollbar-thumb: rgba(121, 121, 121, 0.4);
+  --scrollbar-thumb-hover: rgba(100, 100, 100, 0.7);
+}
+
+/* =====================================================================
+ * LIGHT THEME — VS Code Light Modern
+ * ===================================================================== */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface-base: #f8f8f8;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f8f8f8;
+  --surface-floating: #ffffff;
+  --surface-overlay: #ffffff;
+  --surface-hover: #f2f2f2;
+  --surface-active: #e4e6f1;
+  --surface-selected: #e8e8e8;
+  --surface-backdrop: rgba(0, 0, 0, 0.2);
+  --surface-editor: #ffffff;
+  --surface-terminal: #f8f8f8;
+  --surface-input: #ffffff;
+
+  --fg-default: #3b3b3b;
+  --fg-muted: #616161;
+  --fg-subtle: #767676;
+  --fg-disabled: #a0a0a0;
+  --fg-inverse: #ffffff;
+  --fg-link: #005fb8;
+  --fg-strong: #1f1f1f;
+
+  --border-subtle: #e5e5e5;
+  --border-default: #cecece;
+  --border-strong: #b8b8b8;
+  --border-focus: #005fb8;
+
+  --status-live-fg: #005fb8;
+  --status-live-bg: rgba(0, 95, 184, 0.1);
+  --status-info-fg: #005fb8;
+  --status-info-bg: rgba(0, 95, 184, 0.08);
+  --status-agent-fg: #8b47c4;
+  --status-agent-bg: rgba(139, 71, 196, 0.1);
+  --status-warn-fg: #7a5f00; /* ~6:1 on white, ~5.6:1 on the warn background (was 4.6:1) */
+  --status-warn-bg: rgba(191, 136, 3, 0.12);
+  --status-danger-fg: #c72e0f;
+  --status-danger-bg: rgba(229, 20, 0, 0.08);
+  --status-success-fg: #2d7d46;
+  --status-success-bg: rgba(46, 160, 67, 0.12);
+  --status-neutral-fg: #616161;
+  --status-neutral-bg: rgba(0, 0, 0, 0.06);
+
+  --primary: #005fb8;
+  --primary-hover: #0258a8;
+  --primary-active: #004d94;
+  --primary-fg: #ffffff;
+
+  --shadow-subtle: none;
+  --shadow-panel: none;
+  --shadow-popover: 0 0 8px 2px rgba(0, 0, 0, 0.16);
+  --shadow-modal: 0 0 8px 2px rgba(0, 0, 0, 0.16);
+
+  --focus-ring: 0 0 0 1px #005fb8;
+
+  --git-modified: #895503;
+  --git-added: #587c0c;
+  --git-untracked: #007100;
+  --git-deleted: #ad0707;
+  --git-conflict: #ad0707;
+  --badge-bg: #cccccc;
+  --badge-fg: #3b3b3b;
+
+  --scrollbar-thumb: rgba(100, 100, 100, 0.4);
+  --scrollbar-thumb-hover: rgba(100, 100, 100, 0.7);
+}
+
+/* Density overrides */
+[data-density="compact"] {
+  --density-row: var(--density-row-compact);
+  --density-gap: var(--space-3);
+}
+[data-density="comfortable"] {
+  --density-row: var(--density-row-comfortable);
+  --density-gap: var(--space-5);
+}
+
+/* Reduced motion collapses every duration (docs/ui-ux.md §66) */
+[data-motion="reduced"],
+[data-motion="reduced"] * {
+  --duration-instant: 0ms;
+  --duration-micro: 0ms;
+  --duration-quick: 0ms;
+  --duration-standard: 0ms;
+  --duration-emphasis: 0ms;
+  --duration-spatial: 0ms;
+}

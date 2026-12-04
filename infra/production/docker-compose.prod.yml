@@ -1,0 +1,189 @@
+# CONFLUX single-VM production stack (docs/ops/production-deployment.md).
+#
+# STATUS: reference configuration. Validated with `docker compose config` only; it has NOT
+# been run against real traffic. Rehearse it on a staging VM first (docs/ops/launch-checklist.md).
+#
+#   cd infra/production
+#   cp env.example .env            # fill every <PLACEHOLDER>; never commit .env
+#   docker compose -f docker-compose.prod.yml build api
+#   docker compose -f docker-compose.prod.yml up -d postgres redis nats
+#   ../../scripts/ops/create-roles.sh                                 # once, see the doc
+#   docker compose -f docker-compose.prod.yml run --rm migrate        # before every API rollout
+#   docker compose -f docker-compose.prod.yml up -d api caddy
+#
+# Differences from infra/compose/docker-compose.yml (local dev) on purpose:
+#   - no fixed credentials: everything comes from .env / the environment
+#   - Postgres keeps synchronous_commit on (the dev override can lose acknowledged writes)
+#   - Postgres bootstrap superuser is `postgres` (admin only); `conflux_owner` is a
+#     non-superuser database owner created by scripts/ops/create-roles.sh
+#   - no Keycloak (production identity is WorkOS, docs/ops/workos-switch.md)
+#   - no Temporal and no object store: the application does not use them yet
+#   - only Caddy publishes ports to the internet; Postgres/Redis/NATS stay on the private
+#     network; the API and NATS monitoring are published on 127.0.0.1 for scripts/ops/healthcheck.sh
+#   - NATS requires a password (nats.conf); the API refuses an unauthenticated remote NATS
+#   - GET /metrics needs METRICS_TOKEN and is blocked at Caddy (scrape 127.0.0.1:4000)
+name: conflux-prod
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  caddy:
+    # TLS termination (automatic ACME certificates) and reverse proxy, WebSockets included.
+    # Pin to a digest after you verify the tag on Docker Hub.
+    image: caddy:2.8.4-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CONFLUX_API_DOMAIN: ${CONFLUX_API_DOMAIN:?set CONFLUX_API_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/production/api.Dockerfile
+    image: ${CONFLUX_API_IMAGE:-conflux-api:local}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    # Only the variables @conflux/config defines (docs/ops/env-reference.md). DATABASE_OWNER_URL
+    # is deliberately NOT given to the API: it only needs the runtime and worker roles.
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SERVICE_VERSION: ${SERVICE_VERSION:?set SERVICE_VERSION (release version or git sha)}
+      API_HOST: 0.0.0.0
+      API_PORT: "4000"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL (role conflux_app)}
+      WORKER_DATABASE_URL: ${WORKER_DATABASE_URL:?set WORKER_DATABASE_URL (role conflux_worker)}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
+      REDIS_URL: ${REDIS_URL:?set REDIS_URL}
+      NATS_URL: ${NATS_URL:-nats://nats:4222}
+      # Must match the NATS server's authorization block (nats.conf). Optional TLS:
+      # NATS_URL=tls://..., NATS_TLS_CA / NATS_TLS_CERT / NATS_TLS_KEY (mounted files).
+      NATS_USER: conflux-api
+      NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
+      # Bearer token for GET /metrics (>= 32 chars). Empty = the endpoint does not exist.
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER (https)}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_REDIRECT_URI: conflux://auth/callback
+      OIDC_SCOPES: ${OIDC_SCOPES:-openid profile email}
+      AUTH_AUDIENCE: ${AUTH_AUDIENCE:-conflux-api}
+      AUTH_SIGNING_JWK: ${AUTH_SIGNING_JWK:?set AUTH_SIGNING_JWK (EC P-256 private JWK JSON)}
+      AUTH_ACCESS_TOKEN_TTL_SECONDS: ${AUTH_ACCESS_TOKEN_TTL_SECONDS:-900}
+      AUTH_REFRESH_IDLE_DAYS: ${AUTH_REFRESH_IDLE_DAYS:-14}
+      AUTH_REFRESH_ABSOLUTE_DAYS: ${AUTH_REFRESH_ABSOLUTE_DAYS:-30}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      # Only peers on this private network (Caddy; host-local scripts via the bridge gateway)
+      # may set X-Forwarded-For. Caddy replaces any client-sent X-Forwarded-For by default, so
+      # the API sees the real client address for rate limits and logs (env-reference.md).
+      TRUST_PROXY: ${TRUST_PROXY:-172.28.0.0/24}
+    ports:
+      - "127.0.0.1:4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    logging: *logging
+
+  migrate:
+    # One-shot: applies packages/db/migrations as the schema owner, then exits.
+    # NODE_ENV=production makes a missing DATABASE_OWNER_URL fatal instead of falling back
+    # to the local-dev URL (packages/db/src/cli/migrate.ts:4).
+    image: ${CONFLUX_API_IMAGE:-conflux-api:local}
+    profiles: ["migrate"]
+    working_dir: /app/packages/db
+    command: ["node", "--import", "tsx", "src/cli/migrate.ts"]
+    environment:
+      NODE_ENV: production
+      DATABASE_OWNER_URL: ${DATABASE_OWNER_URL:?set DATABASE_OWNER_URL (role conflux_owner)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  postgres:
+    # Omit this service when you use a managed Postgres; point the URLs at it instead.
+    image: postgres:16.6-alpine
+    restart: unless-stopped
+    shm_size: 256m
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?set POSTGRES_ADMIN_PASSWORD}
+      POSTGRES_DB: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  redis:
+    # Rate limits, revoked-session keys and the session-revoked pub/sub channel
+    # (apps/api/src/auth/stores.ts). Sessions are also checked in Postgres, so Redis is not
+    # the source of truth; persistence is off like local dev.
+    image: redis:7.4.2-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly no --save '' --maxmemory 256mb --maxmemory-policy volatile-lru"]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  nats:
+    # JetStream stream CONFLUX_EVENTS (7 days, apps/api/src/realtime/outboxPublisher.ts:16-28).
+    # Client auth (user conflux-api, password NATS_PASSWORD) from nats.conf; reachable only on
+    # the private compose network. Monitoring (no auth, no client data) on loopback.
+    image: nats:2.10.24-alpine
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats.conf"]
+    environment:
+      NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
+    ports:
+      - "127.0.0.1:8222:8222"
+    volumes:
+      - ./nats.conf:/etc/nats/nats.conf:ro
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8222/healthz?js-enabled-only=true"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+# Pinned so TRUST_PROXY can name the network Caddy reaches the API from.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  postgres-data:
+  nats-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,28 @@
+# BuildKit picks up <Dockerfile>.dockerignore next to the Dockerfile, so the repository root
+# needs no .dockerignore of its own. Keep the context small and free of local state/secrets.
+**/node_modules
+**/.turbo
+**/dist
+**/coverage
+**/*.log
+.git
+.github
+.claude
+.env
+.env.*
+**/.env
+**/.env.*
+apps/desktop/src
+apps/desktop/src-tauri
+apps/desktop/tests
+apps/desktop/scripts
+apps/desktop/release
+apps/desktop/test-results
+apps/desktop/playwright-report
+docs
+infra
+scripts
+sbom.json
+**/*.test.ts
+**/*.int.test.ts
+**/*.unit.test.ts

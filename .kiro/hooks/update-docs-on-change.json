@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "assess-docs-on-contract-change",
+      "description": "On saving an API route file, the IPC channel/event contract, the Drizzle schema or a SQL migration, an agent assesses whether docs/api.md, docs/guides/03-ipc-guide.md or docs/database.md need updating and proposes edits. It does not rewrite docs automatically.",
+      "trigger": "PostFileSave",
+      "matcher": "(apps/api/src/.*Routes\\.ts|packages/ipc/src/(channels|events)\\.ts|packages/db/(src/schema\\.ts|migrations/.*\\.sql))$",
+      "action": {
+        "type": "agent",
+        "prompt": "A CONFLUX contract file was just saved. Map it to its doc: apps/api/src/**/*Routes.ts -> docs/api.md; packages/ipc/src/channels.ts or events.ts -> docs/guides/03-ipc-guide.md; packages/db/src/schema.ts or packages/db/migrations/*.sql -> docs/database.md. Read the saved file and the matching doc section. Report: 1) what contract changed (routes, methods, request/response fields, error codes, channel or event names and shapes, tables, columns, indexes, RLS policies), as far as you can tell from the file; 2) whether the doc already reflects it (quote the relevant doc heading); 3) a proposed minimal doc edit as a short diff-style snippet. If no doc change is needed, say so in one line. Do NOT edit any file and do NOT run commands; the user or the docs-writer agent applies changes. Never invent fields or endpoints; write 'TODO: confirm' when unsure."
+      },
+      "enabled": true
+    }
+  ]
+}

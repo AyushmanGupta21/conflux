@@ -21,4 +21,29 @@ Once installed, CONFLUX checks this page for new versions. When one is available
 3. Open a folder, and create or link a shared project.
 4. Add a model key in **Manage models…** (free options: Groq, NVIDIA NIM), then give an agent a task.
 
-This repository hosts releases only.
+## Source code
+
+| Folder | What it is |
+|---|---|
+| [`apps/desktop`](apps/desktop) | The desktop app: Tauri v2 Rust core (`src-tauri`) and React + TypeScript interface (`src/renderer`). |
+| [`apps/api`](apps/api) | The team server: Fastify API, realtime WebSocket gateway, collaborative documents. |
+| [`packages`](packages) | Shared code: typed IPC contract, database schema and migrations, permissions, SDKs. |
+| [`infra`](infra) | Docker Compose for local development (PostgreSQL, Redis, NATS, Keycloak) and production. |
+| [`docs`](docs) | Architecture, API, security, collaboration and agent-system documentation. |
+| [`.kiro`](.kiro) | Kiro workspace configuration: steering, custom agents, skills, hooks and spec templates. |
+
+### Build and run
+
+Requirements: Node.js 22, pnpm 9, Rust (stable), Docker.
+
+```bash
+pnpm install
+pnpm infra:up        # PostgreSQL, Redis, NATS, Keycloak
+pnpm db:migrate
+pnpm dev:api         # team server
+pnpm dev:desktop     # desktop app
+```
+
+Checks: `pnpm typecheck`, `pnpm test`, `pnpm test:integration`, `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml`.
+
+See [docs/guides/01-developer-setup.md](docs/guides/01-developer-setup.md) for details.

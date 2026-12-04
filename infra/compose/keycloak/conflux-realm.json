@@ -1,0 +1,52 @@
+{
+  "realm": "conflux",
+  "enabled": true,
+  "displayName": "CONFLUX (local development)",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "clients": [
+    {
+      "clientId": "conflux-desktop",
+      "name": "CONFLUX Desktop",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": ["conflux://auth/callback"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "conflux://auth/signed-out"
+      },
+      "defaultClientScopes": ["basic", "profile", "email"]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "email": "alice@conflux.local",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Developer",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "alice-local-dev", "temporary": false }]
+    },
+    {
+      "username": "bob",
+      "email": "bob@conflux.local",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Reviewer",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "bob-local-dev", "temporary": false }]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "suggest-tests-on-change",
+      "description": "On saving a TypeScript/TSX or Rust source file under apps/ or packages/, an agent finds the related test and states the narrowest verified command to run. It asks before running anything and never runs integration or E2E suites automatically.",
+      "trigger": "PostFileSave",
+      "matcher": "^(apps|packages)/.*\\.(ts|tsx|rs)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A CONFLUX source file was just saved. If the saved file is itself a test (*.test.ts, *.test.tsx, *.spec.ts, a file under apps/desktop/tests/, a file under packages/ipc/src/__tests__, or a Rust tests.rs), reply only 'Saved file is a test; no action.' Otherwise: 1) Find the related test using repository conventions: apps/api and packages/db use *.unit.test.ts and *.int.test.ts near the source; renderer files under apps/desktop/src/renderer/src have colocated *.test.ts(x); packages/ipc tests live in packages/ipc/src/__tests__; Rust code under apps/desktop/src-tauri/src uses #[cfg(test)] modules or tests.rs. 2) State whether a related test exists (with its path) or that none was found. 3) State the narrowest verified command, chosen only from: pnpm --filter @conflux/desktop test, pnpm --filter @conflux/api test, pnpm --filter @conflux/db test, pnpm --filter @conflux/ipc test, pnpm --filter @conflux/desktop typecheck, cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml, node apps/desktop/scripts/check-channel-parity.mjs --strict (add this one when packages/ipc/src/channels.ts or events.ts changed). For other packages write 'TODO: confirm test command'. 4) Ask the user whether to run it; do not run anything without approval. Never run pnpm test:integration or pnpm test:e2e automatically; mention them only as optional with their prerequisites (pnpm infra:up and a migrated test DB; pnpm --filter @conflux/desktop build:e2e and CONFLUX_E2E_EXE). Do not edit files and do not claim any test passed."
+      },
+      "enabled": true
+    }
+  ]
+}

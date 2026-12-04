@@ -1,0 +1,25 @@
+/* "● An agent is editing orders.ts · Follow" in the breadcrumb row (editor/EditorPane.tsx), as on the website. */
+.agent-editing-hint {
+  margin-left: auto;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--status-agent-fg) 40%, transparent);
+  background: color-mix(in srgb, var(--status-agent-fg) 10%, transparent);
+  padding: 2px 8px;
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--fg-default);
+  animation: cx-fade-in 200ms ease-out both;
+}
+.agent-editing-hint:has(button:hover) { background: color-mix(in srgb, var(--status-agent-fg) 20%, transparent); }
+.agent-editing-hint:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.agent-editing-hint-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--status-agent-fg); animation: agent-hint-blink 1.6s ease-in-out infinite; }
+@keyframes agent-hint-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .agent-editing-hint, .agent-editing-hint-dot { animation: none; } }
+[data-motion="reduced"] .agent-editing-hint, [data-motion="reduced"] .agent-editing-hint-dot { animation: none; }
+.agent-editing-hint-follow { border-radius: 4px; padding: 0 2px; color: var(--fg-strong); font-weight: 500; }
+.agent-editing-hint-follow:hover { text-decoration: underline; }
+.agent-editing-hint-follow:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }

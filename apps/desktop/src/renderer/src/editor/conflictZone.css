@@ -1,0 +1,53 @@
+/* Conflicts kept aside (editor/conflictZone.tsx), as on the website's chapter 05. */
+.monaco-editor .conflict-line { background: rgba(224, 108, 117, 0.12); }
+.monaco-editor .conflict-gutter { background: #e06c75; width: 3px !important; margin-left: 3px; }
+.conflict-zone { z-index: 5; pointer-events: auto; }
+.conflict-card {
+  position: absolute;
+  left: 14px;
+  top: 6px;
+  width: min(380px, calc(100% - 28px));
+  border: 1px solid rgba(224, 108, 117, 0.4);
+  border-radius: 8px;
+  background: rgba(26, 18, 19, 0.95);
+  padding: 10px;
+  font-family: var(--font-sans, "Inter Variable", system-ui, sans-serif);
+  box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.9);
+}
+.conflict-card.is-entering { animation: conflict-card-in 400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes conflict-card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.conflict-card-diff {
+  margin-top: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  font-family: "JetBrains Mono Variable", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 18px;
+}
+.conflict-card-diff > div { overflow: hidden; white-space: pre; text-overflow: ellipsis; padding: 0 8px; }
+.conflict-card-diff .is-yours { background: rgba(73, 179, 124, 0.1); color: #bfe3cc; }
+.conflict-card-diff .is-theirs { background: rgba(74, 168, 232, 0.1); color: #bfdcf2; }
+.conflict-card-side { opacity: 0.8; }
+.conflict-card-btn {
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  padding: 2px 8px;
+  color: var(--fg-default);
+  white-space: nowrap;
+}
+.conflict-card-btn:hover:not(:disabled) { background: var(--surface-hover); }
+.conflict-card-btn.is-primary { border-color: transparent; background: var(--fg-strong); color: #0c0c0c; font-weight: 600; }
+.conflict-card-btn.is-primary:hover:not(:disabled) { background: var(--fg-strong); opacity: 0.9; }
+.conflict-card-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.conflict-card-btn:focus-visible, .conflict-card-close:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.conflict-card-close { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--fg-muted); }
+.conflict-card-close:hover { background: var(--surface-hover); color: var(--fg-strong); }
+[data-theme="light"] .conflict-card { background: rgba(255, 244, 245, 0.97); }
+[data-theme="light"] .conflict-card-diff .is-yours { color: #1f6b3d; }
+[data-theme="light"] .conflict-card-diff .is-theirs { color: #1d5f8f; }
+@media (prefers-reduced-motion: reduce) { .conflict-card.is-entering { animation: none; } }
+[data-motion="reduced"] .conflict-card.is-entering { animation: none; }
